@@ -12,7 +12,13 @@ def entry(app_id: str, url: str, **extra):
 
 
 def test_bundled_list_has_every_app():
-    assert [a.id for a in BUNDLED_APPS] == ["puddle", "mermaid-factory", "wellyboot-bi"]
+    assert [a.id for a in BUNDLED_APPS] == [
+        "puddle",
+        "mermaid-factory",
+        "wellyboot-bi",
+        "redworks",
+        "tables",
+    ]
     assert next(a for a in BUNDLED_APPS if a.id == "wellyboot-bi").status == "soon"
 
 
