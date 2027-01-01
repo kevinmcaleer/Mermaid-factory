@@ -7,8 +7,7 @@ services:
     build: .
     restart: unless-stopped
     labels:
-      # Lets the server's shared Watchtower (ClusteredPi stacks/watchtower)
-      # update this container. It touches nothing without this label.
+      # Lets the one Watchtower running on the server update this container.
       com.centurylinklabs.watchtower.enable: "true"
     init: true  # reap zombies and forward signals cleanly
     env_file:

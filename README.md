@@ -228,9 +228,9 @@ Every merge to `main` is tested, then published as
 `ghcr.io/kevinmcaleer/mermaid-factory:main`. The container carries the label
 `com.centurylinklabs.watchtower.enable=true`, so a [Watchtower](https://watchtower.nickfedor.com)
 running on the server picks up the new image within about five minutes and restarts the app on
-it. The setup this expects is
-[ClusteredPi's shared Watchtower](https://github.com/kevinmcaleer/ClusteredPi/tree/main/stacks/watchtower):
-one per server, for every app on it.
+it. Run only one Watchtower per server. Any that updates labelled containers will do: the one that
+comes with Puddle, BetterCad or FilmColab, or
+[ClusteredPi's](https://github.com/kevinmcaleer/ClusteredPi/tree/main/stacks/watchtower).
 
 Once per server, with that Watchtower running, move from a local build to the published image:
 
@@ -238,8 +238,8 @@ Once per server, with that Watchtower running, move from a local build to the pu
 git pull && docker compose pull && docker compose up -d
 ```
 
-If the pull says `unauthorized`, the package is private: follow the GHCR login step in the
-Watchtower README first. `docker logs watchtower` shows each check. Changes to
+If the pull says `unauthorized`, the package is private: sign the server in with
+`docker login ghcr.io` first, and give Watchtower the same sign-in. `docker logs <its container name>` shows each check. Changes to
 `docker-compose.yml` or `.env` still need the command above.
 
 To go back to an earlier build, set `MERMAID_TAG` in `.env` to one of the `sha-` tags on the
