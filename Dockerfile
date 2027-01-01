@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # ---- Stage 1: bundle the browser code (mermaid.js, CodeMirror, page scripts)
-FROM node:25-bookworm-slim AS frontend
+# The bundle is the same for every kind of machine, so build it once, natively.
+FROM --platform=$BUILDPLATFORM node:25-bookworm-slim AS frontend
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund

@@ -111,6 +111,7 @@ All settings are environment variables, normally set in `.env` (see `.env.exampl
 | `LOGIN_RATE_LIMIT` / `LOGIN_RATE_WINDOW` | `5` / `60` | Login and sign-up attempts allowed per IP per window (seconds). |
 | `HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Interface the server binds to. |
 | `POWERTOOLS_APPS_URL` | `https://kevspowertools.com/apps.json` | The shared list behind the app switcher (the grid button before the logo), read by the server at most every five minutes. Empty, unreachable or invalid, the switcher uses the copy in `app/powertools.json`. |
+| `MERMAID_TAG` | `main` | Which published image to run. Set a `sha-` tag to stay on one build (see [Let it update itself](#let-it-update-itself)). |
 | `COMPOSE_PROFILES` | *(empty)* | Set to `tunnel` to start the bundled `cloudflared` service. |
 | `CLOUDFLARE_TUNNEL_TOKEN` | *(empty)* | Token of a remotely-managed Cloudflare Tunnel (see below). |
 | `COMPOSE_FILE` | `docker-compose.yml` | Add `:docker-compose.tunnel.yml` to stop publishing the app's port on the host when using the tunnel. |
@@ -220,6 +221,29 @@ diagrams saved on one node won't appear on the other. So:
   `./data` (see [Backup and restore](#backup-and-restore)) and start its `cloudflared`.
 - **Separate instances:** give each node its own tunnel and hostname (for example
   `mermaid-pi.kevspowertools.com`) so each one is an independent server with its own data.
+
+## Let it update itself
+
+Every merge to `main` is tested, then published as
+`ghcr.io/kevinmcaleer/mermaid-factory:main`. The container carries the label
+`com.centurylinklabs.watchtower.enable=true`, so a [Watchtower](https://watchtower.nickfedor.com)
+running on the server picks up the new image within about five minutes and restarts the app on
+it. The setup this expects is
+[ClusteredPi's shared Watchtower](https://github.com/kevinmcaleer/ClusteredPi/tree/main/stacks/watchtower):
+one per server, for every app on it.
+
+Once per server, with that Watchtower running, move from a local build to the published image:
+
+```sh
+git pull && docker compose pull && docker compose up -d
+```
+
+If the pull says `unauthorized`, the package is private: follow the GHCR login step in the
+Watchtower README first. `docker logs watchtower` shows each check. Changes to
+`docker-compose.yml` or `.env` still need the command above.
+
+To go back to an earlier build, set `MERMAID_TAG` in `.env` to one of the `sha-` tags on the
+package's page and run `docker compose up -d`. Watchtower leaves it there until you remove the line.
 
 ## Logs and health
 
@@ -357,6 +381,7 @@ MermaidTools.flowchart.addConnectedNode(source, "A", { text: "Next", shape: "cir
 
 ## Releases
 
-Pushing a tag like `v0.1.0` builds a multi-arch image (amd64 and arm64, so it runs on a
+Merges to `main` publish `:main` (see [Let it update itself](#let-it-update-itself)). Pushing a
+tag like `v0.1.0` also builds a multi-arch image (amd64 and arm64, so it runs on a
 Raspberry Pi) and publishes `ghcr.io/kevinmcaleer/mermaid-factory:v0.1.0` and `:latest`.
 To run a published image instead of building, use `docker compose pull && docker compose up -d`.
