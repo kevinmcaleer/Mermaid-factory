@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
+
 from conftest import Client, make_settings
 
 from app.config import load_settings
 from app.main import create_app
-from app.powertools import BUNDLED_APPS, PowerToolApp, PowerTools, parse_apps
+from app.powertools import BUNDLED_APPS, PowerToolApp, PowerTools, fetch_json, parse_apps
 
 
 def entry(app_id: str, url: str, **extra):
@@ -125,3 +129,25 @@ def test_switcher_shows_the_shared_list(tmp_path):
             '<a href="https://new.kevspowertools.com/">New-Tool'
             in c.get("/login", follow_redirects=True).text
         )
+
+
+def test_fetch_names_itself_since_cloudflare_refuses_urllibs_default():
+    seen = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append(self.headers["User-Agent"])
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps({"apps": []}).encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=server.handle_request, daemon=True).start()
+    try:
+        assert fetch_json(f"http://127.0.0.1:{server.server_port}/apps.json") == {"apps": []}
+    finally:
+        server.server_close()
+    assert seen and "urllib" not in seen[0].lower()
