@@ -81,8 +81,12 @@ BUNDLED_APPS = parse_apps(
 )
 
 
+# The landing page is behind Cloudflare, which refuses urllib's default "Python-urllib" agent.
+FETCH_HEADERS = {"Accept": "application/json", "User-Agent": "MermaidFactory/1.0"}
+
+
 def fetch_json(url: str) -> Any:
-    request = urllib.request.Request(url, headers={"Accept": "application/json"})  # noqa: S310 (a fixed https URL from settings)
+    request = urllib.request.Request(url, headers=FETCH_HEADERS)  # noqa: S310 (a fixed https URL from settings)
     with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310
         return json.loads(response.read(64 * 1024))
 
