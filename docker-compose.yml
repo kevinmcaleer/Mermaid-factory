@@ -1,8 +1,15 @@
 services:
   mermaid-factory:
+    # GitHub builds this image from every merge to main, once the tests pass.
+    # Set MERMAID_TAG=sha-<commit> in .env to stay on one build. To run your
+    # own copy of the code instead: docker compose up -d --build
+    image: ghcr.io/kevinmcaleer/mermaid-factory:${MERMAID_TAG:-main}
     build: .
-    image: ghcr.io/kevinmcaleer/mermaid-factory:latest
     restart: unless-stopped
+    labels:
+      # Lets the server's shared Watchtower (ClusteredPi stacks/watchtower)
+      # update this container. It touches nothing without this label.
+      com.centurylinklabs.watchtower.enable: "true"
     init: true  # reap zombies and forward signals cleanly
     env_file:
       - path: .env
